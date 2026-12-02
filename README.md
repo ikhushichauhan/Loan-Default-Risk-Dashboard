@@ -2,8 +2,6 @@
 
 An end-to-end credit risk analytics project combining Python, SQL, DuckDB, Logistic Regression and Power BI to analyze historical loan defaults, identify borrower risk patterns, and evaluate risk-based loan review strategies.
 
----
-
 ## Project Overview
 
 Loan default risk is an important challenge for financial institutions. Identifying borrowers who are more likely to default can help lenders prioritize manual reviews and make better-informed lending decisions.
@@ -29,7 +27,7 @@ This project analyzes historical LendingClub loan data to:
 
 Financial institutions need effective ways to identify potentially risky loans without manually reviewing every application.
 
-The project addresses the following business questions:
+This project addresses the following business questions:
 
 1. What is the overall historical loan default rate?
 2. Which borrower characteristics are associated with higher default rates?
@@ -70,7 +68,7 @@ The historical default rate is calculated using resolved loans only.
 - Charged Off / Default = 1
 - Unresolved loan outcomes are excluded from supervised model training and evaluation.
 
-The project uses historical outcomes for analysis. Historical default rates represent observed associations and should not be interpreted as individual predicted probabilities.
+Historical default rates represent observed associations and should not be interpreted as individual predicted probabilities.
 
 ---
 
@@ -164,7 +162,7 @@ The Power BI dashboard contains three pages.
 - State-wise default rate
 - Default rate by number of risk indicators
 
-**Page 3 – Credit Risk Scoring & Review**
+**Page 3 – Credit Risk & Review**
 
 - Flagged resolved loans
 - Manual review rate
@@ -177,6 +175,20 @@ The Power BI dashboard contains three pages.
 - Loan distribution by number of risk indicators
 - Defaulted loans by loan grade
 - Flagged vs unflagged default rate comparison
+
+### Dashboard Preview
+
+**1. Portfolio Overview**
+
+![Portfolio Overview](dashboard/screenshots/portfolio_overview.png)
+
+**2. Borrower Risk Analysis**
+
+![Borrower Risk Analysis](dashboard/screenshots/borrower_risk_analysis.png)
+
+**3. Credit Risk & Review**
+
+![Credit Risk & Review](dashboard/screenshots/credit_risk_review.png)
 
 ---
 
@@ -286,9 +298,9 @@ At the same 35% review capacity:
 - Model B captured 54.86% of defaults.
 - The manual rule captured 48.22% of defaults.
 - Model B captured 2,600 additional defaults compared with the manual rule.
-- Model B achieved a higher precision and lift.
+- Model B achieved higher precision and lift.
 
-This demonstrates that model-based ranking improved historical default identification compared with the existing indicator-ranking approach on the 2017 resolved-loan test sample.
+This demonstrates that model-based ranking improved historical default identification compared with the indicator-based screening strategy on the 2017 resolved-loan test sample.
 
 ---
 
@@ -298,7 +310,7 @@ This demonstrates that model-based ranking improved historical default identific
 
 Loans were ranked by predicted default probability and divided into ten groups.
 
-Model B captured:
+Model B captured the following cumulative share of defaults:
 
 | Risk Segment | Cumulative Defaults Captured |
 |---|---:|
@@ -367,26 +379,6 @@ These are model associations, not causal relationships.
 ```text
 Loan-Default-Risk-Analysis/
 │
-├── data/
-│   ├── raw/
-│   │   └── accepted_2007_to_2018Q4.csv.gz
-│   │
-│   └── processed/
-│       ├── loan_risk_analytics.csv.gz
-│       └── dashboard/
-│           ├── income_risk.csv
-│           ├── employment_risk.csv
-│           ├── purpose_risk.csv
-│           ├── dti_risk.csv
-│           ├── fico_risk.csv
-│           ├── grade_risk.csv
-│           ├── interest_risk.csv
-│           ├── term_risk.csv
-│           ├── state_risk.csv
-│           ├── yearly_trend.csv
-│           ├── risk_indicator_analysis.csv
-│           └── portfolio_summary.csv
-│
 ├── notebooks/
 │   ├── 01_dataset_understanding.ipynb
 │   ├── 02_sql_business_analysis.ipynb
@@ -398,6 +390,11 @@ Loan-Default-Risk-Analysis/
 │       ├── portfolio_overview.png
 │       ├── borrower_risk_analysis.png
 │       └── credit_risk_review.png
+│
+├── data/
+│   ├── raw/
+│   └── processed/
+│       └── dashboard/
 │
 ├── .gitignore
 └── README.md
@@ -481,7 +478,7 @@ Model B achieved a test ROC-AUC of 0.6889 and captured 54.86% of defaults at a 3
 
 ### Probability Calibration
 
-The model's predicted default probabilities tend to underestimate the observed default rate. Further calibration and validation would be required before interpreting predicted probabilities as reliable individual risk estimates.
+The model's predicted default probabilities tend to underestimate the observed default rate. Further calibration and validation would be required before interpreting them as reliable individual risk estimates.
 
 ### Lender-Assigned Features
 
