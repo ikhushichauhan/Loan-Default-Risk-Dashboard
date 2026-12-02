@@ -180,15 +180,15 @@ The Power BI dashboard contains three pages.
 
 **1. Portfolio Overview**
 
-![Portfolio Overview](dashboard/screenshots/portfolio_overview.png)
+![Portfolio Overview](dashboard/screenshots/PORTFOLIO_OVERVIEW.png)
 
 **2. Borrower Risk Analysis**
 
-![Borrower Risk Analysis](dashboard/screenshots/borrower_risk_analysis.png)
+![Borrower Risk Analysis](dashboard/screenshots/BORROWER_RISK_ANALYSIS.png)
 
 **3. Credit Risk & Review**
 
-![Credit Risk & Review](dashboard/screenshots/credit_risk_review.png)
+![Credit Risk & Review](dashboard/screenshots/CREDIT_RISK_&_REVIEW.png)
 
 ---
 
