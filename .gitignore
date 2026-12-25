@@ -11,9 +11,6 @@ __pycache__/
 data/
 *.csv.gz
 
-# Model artifacts (optional - reproducible via notebook 03)
-models/*.joblib
-
 # Environment variables
 .env
 

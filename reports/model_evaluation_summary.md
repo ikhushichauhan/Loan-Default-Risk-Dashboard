@@ -30,29 +30,33 @@ Model B was selected based on stronger validation and test-set risk-ranking perf
 | KS Statistic | 0.2752 |
 | PR-AUC | 0.3828 |
 | Raw Brier Score | 0.1665 |
-| Calibrated Brier Score | 0.1641 |
+| Calibrated Brier Score (Platt) | 0.1642 |
 
 ### 4. Calibration
 
-Isotonic calibration was fitted using the 2016 validation dataset and evaluated on the 2017 test dataset.
+Platt scaling (`LogisticRegression(C=1e6)` on the clipped logit of raw scores) was fitted using the 2016 validation dataset and evaluated on the 2017 test dataset. Loan rankings continue to use `Raw_PD`.
 
 - Raw average predicted probability: 18.36%.
-- Calibrated average predicted probability: 23.83%.
+- Platt-calibrated average predicted probability: 23.85%.
+- Maximum Platt-calibrated predicted probability: 0.7969 (raw max: 0.7483).
 - Actual test default rate: 23.13%.
-- Brier score improved from 0.1665 to 0.1641.
+- Brier score improved from 0.1665 to 0.1642.
 
 Calibration improved probability accuracy, although it does not guarantee perfect calibration across every borrower segment.
 
 ### 5. Review Capacity Performance
 
-At a 35% manual review capacity:
+At a 35% manual review capacity (deterministic `ORDER BY id` ordering):
 
 | Metric | Result |
 |---|---:|
 | Test loans | 169,321 |
 | Selected for review | 59,263 |
-| Model B default capture | 54.84% |
-| Model A default capture | 51.33% |
+| Model B default capture | 54.84% (21,479 defaults; precision 36.24%; lift 1.567x) |
+| Model A default capture | 51.33% (20,104 defaults; precision 33.92%; lift 1.466x) |
+| Manual 4-flag rule capture | 48.35% (18,939 defaults; precision 31.96%; lift 1.381x) |
+
+Model B captures **+6.48 percentage points** (**2,540 more defaults**) than the 4-flag manual rule and **+3.51 percentage points** (**1,375 more defaults**) than Model A. The manual rule flags a loan when any of four conditions holds: grade E/F/G, DTI strictly above 30 (`dti > 30`, matching `High (30-40)` or `Very High (Above 40)` with `999` treated as missing), FICO below 670, or unknown employment length.
 
 The model prioritises a subset of loans for review rather than automatically approving or rejecting applications.
 

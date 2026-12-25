@@ -4,7 +4,7 @@
 
 An end-to-end loan default risk project combining DuckDB SQL business analysis, logistic regression modelling, out-of-time evaluation, Platt probability calibration, and capacity-aware manual review prioritisation.
 
-> **Headline result:** At the same 35% manual review workload on 2017 loans (59,263 of 169,321 loans), Model B captured **54.84%** of observed defaults versus **48.23%** for the 4-flag rule (**+6.61 percentage points / 2,588 more defaults**).
+> **Headline result:** At the same 35% manual review workload on 2017 loans (59,263 of 169,321 loans), Model B captured **54.84%** of observed defaults versus **48.35%** for the 4-flag rule (**+6.48 percentage points / 2,540 more defaults**).
 
 ---
 
@@ -72,7 +72,7 @@ Which historical loan applications carry the highest default risk, and how many 
 
 ### Manual Review Rule Baseline
 
-A loan is flagged if it meets **any** of four conditions: grade E/F/G, DTI above 30 (`High (30-40)` or `Very High (Above 40)`), FICO score below 670, or unknown employment length. Across all 1,348,099 resolved loans, 473,709 loans (35.14%) are flagged, capturing 49.71% of defaults (28.27% default rate vs 15.49% unflagged; lift 1.415x).
+A loan is flagged if it meets **any** of four conditions: grade E/F/G, DTI above 30 (`dti > 30`, i.e. `High (30-40)` or `Very High (Above 40)`; `30.0` falls in `Elevated (20-30)` and `999` is treated as `Suspicious`/missing), FICO score below 670, or unknown employment length. Across all 1,348,099 resolved loans, 473,709 loans (35.14%) are flagged, capturing 49.71% of defaults (28.27% default rate vs 15.49% unflagged; lift 1.415x).
 
 ### Modelling Features
 
@@ -111,7 +111,7 @@ Two-page Power BI layout backed by `data/processed/risk_fact_powerbi.csv`, `data
 
 | Strategy | Defaults captured | Capture | Precision | Lift |
 |---|---:|---:|---:|---:|
-| Manual Rule (indicator ranking) | 18,891 | 48.23% | 31.88% | 1.378x |
+| Manual Rule (indicator ranking) | 18,939 | 48.35% | 31.96% | 1.381x |
 | Model A (Borrower Only) | 20,104 | 51.33% | 33.92% | 1.466x |
 | Model B (Borrower + Grade + Interest) | 21,479 | 54.84% | 36.24% | 1.567x |
 
@@ -140,7 +140,7 @@ Both values indicate low score-distribution shift. Low PSI does not guarantee pr
 
 ## Recommendations
 
-1. **Replace the 4-flag manual rule with Model B PD-ranked review.** At the same 35% review capacity on 2017 loans, Model B captures **54.84%** of defaults versus **48.23%** for the manual rule (**+6.61 percentage points**, or **2,588 additional defaults**). Compared with Model A (51.33%), Model B captures **+3.51 percentage points** (**1,375 additional defaults**).
+1. **Replace the 4-flag manual rule with Model B PD-ranked review.** At the same 35% review capacity on 2017 loans, Model B captures **54.84%** of defaults versus **48.35%** for the manual rule (**+6.48 percentage points**, or **2,540 additional defaults**). Compared with Model A (51.33%), Model B captures **+3.51 percentage points** (**1,375 additional defaults**).
 2. **Prioritise high-risk segments for deeper checks**, particularly 60-month loans (32.45%), low grades (E–G: 38.43%–49.67%), and small-business loans (29.86%).
 3. **Treat unknown employment length as a verification gap** rather than benign missing data (26.93% default rate).
 4. **Recalibrate and monitor regularly** as new resolved outcomes arrive, since raw probabilities shift under changing portfolio default rates.
@@ -183,7 +183,7 @@ Both values indicate low score-distribution shift. Low PSI does not guarantee pr
 │   ├── BORROWER _RISK_ANALYSIS.png
 │   └── CREDIT_RISK_&_REVIEW.png
 ├── data/                                    # Local only (gitignored)
-├── models/                                  # Local model artifact (gitignored)
+├── models/                                  # Tracked serialized Model B artifact (5.5 KB)
 ├── notebooks/
 │   ├── 01_dataset_understanding.ipynb
 │   ├── 02_sql_business_analysis.ipynb
