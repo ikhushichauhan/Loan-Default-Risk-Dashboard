@@ -1,0 +1,10 @@
+Metric,Value
+Validation PD Minimum,0.015334713524346354
+Validation PD Maximum,0.7335852206066154
+Test PD Minimum,0.015626637728532296
+Test PD Maximum,0.7483205691690963
+Actual Test Default Rate,0.23132984095298278
+Raw Average Predicted PD,0.18362678300628452
+Calibrated Average Predicted PD,0.2384770256298135
+Raw Brier Score,0.16648434843765691
+Calibrated Brier Score,0.16419632531635647

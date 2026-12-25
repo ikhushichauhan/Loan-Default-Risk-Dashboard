@@ -2,84 +2,62 @@
 
 **A data analytics and machine learning project for historical credit risk assessment**
 
-An end-to-end loan default risk project combining SQL-based business analysis, logistic regression, out-of-time evaluation and capacity-aware manual review prioritisation.
+An end-to-end loan default risk project combining DuckDB SQL business analysis, logistic regression modelling, out-of-time evaluation, Platt probability calibration, and capacity-aware manual review prioritisation.
 
-> **Headline result:** At the same 35% manual review workload on 2017 loans, the logistic regression model captured **54.84%** of observed defaults versus **48.23%** for the rule-based screen (**2,588 more defaults**).
+> **Headline result:** At the same 35% manual review workload on 2017 loans (59,263 of 169,321 loans), Model B captured **54.84%** of observed defaults versus **48.23%** for the 4-flag rule (**+6.61 percentage points / 2,588 more defaults**).
 
 ---
 
 ## Project Overview
 
-Lending teams need to understand borrower risk, identify high-risk segments and use limited manual review capacity well.
+Lending teams need to understand borrower risk, identify high-risk segments, and allocate limited manual review capacity effectively.
 
 This project analyses historical LendingClub loan data to:
 
-- Understand portfolio-level default patterns.
-- Identify borrower and loan characteristics associated with default.
-- Compare logistic regression models using a time-based evaluation.
-- Compare model ranking against a simple manual review rule.
-- Prepare analytical datasets for Power BI reporting.
+- Understand portfolio-level default patterns across borrower and loan segments.
+- Quantify risk across loan grade, purpose, term, FICO, DTI, income, employment, interest rate, and geography using DuckDB SQL.
+- Train and compare two logistic regression models using a strict time-based split.
+- Calibrate predicted default probabilities using Platt scaling fitted on the validation year.
+- Compare PD-ranked review against a simple 4-flag manual review rule at a fixed 35% capacity.
+- Prepare clean analytical datasets and summary reports for Power BI.
 
 This is a historical risk analytics and review-prioritisation project, not a production lending or automated approval system.
 
 ---
 
-## Business Questions
+## Business Question
 
-1. Which customer segments have the highest historical default rates?
-2. How do loan grade, purpose, term, FICO, DTI and interest rate relate to default?
-3. Which applications should the credit team review manually?
-4. How many observed defaults can be captured within a 35% review capacity?
-5. How stable is the model population over time?
+Which historical loan applications carry the highest default risk, and how many observed defaults can the credit team capture within a fixed **35% manual review capacity** by ranking loans with a logistic regression PD score instead of a 4-flag manual rule?
 
 ---
 
-## Dataset
+## Data and Method
 
-**Source:** [LendingClub loan dataset on Kaggle](https://www.kaggle.com/datasets/wordsforthewise/lending-club) (accepted loans, 2007 to 2018 Q4)
+**Source:** [LendingClub loan dataset on Kaggle](https://www.kaggle.com/datasets/wordsforthewise/lending-club) (accepted loans, 2007–2018 Q4)
 
 | Measure | Value |
 |---|---:|
 | Total records | 2,260,668 |
 | Resolved loans analysed | 1,348,099 |
+| Fully paid loans | 1,078,739 |
 | Defaults | 269,360 |
 | Historical default rate | 19.98% |
-| Total loan amount (resolved) | $19.42B |
+| Total loan amount (resolved) | $19.42B ($19,424.76M) |
 
-Unresolved loans (for example, current loans) are excluded. Raw and processed datasets are not stored in this repository because of their size.
+- Unresolved loans (e.g. `Current`, `Late`, `In Grace Period`) are excluded from default-rate calculations and modelling.
+- Special statuses `"Does not meet the credit policy. Status:Fully Paid"` (1,988) and `"Does not meet the credit policy. Status:Charged Off"` (761) are normalized into `Fully Paid` and `Charged Off` in `loan_status_clean`, producing 1,348,099 resolved loans.
+- **2018 exclusion:** 2018 loans (495,242 total; 56,318 resolved; 438,924 unresolved; 15.76% observed default rate) are excluded from the trend and modelling pipeline because their outcomes are immature.
+- Raw and processed datasets are kept locally in `data/` and are not committed to Git.
 
----
+### Temporal Split
 
-## Technology Stack
+| Dataset | Period | Loans | Defaults |
+|---|---|---:|---:|
+| Training | 2009–2015 | 826,359 | 152,411 |
+| Validation | 2016 | 293,105 | 68,252 |
+| Out-of-time test | 2017 | 169,321 | 39,169 |
 
-| Area | Tools |
-|---|---|
-| Programming | Python |
-| Data analysis | Pandas, NumPy |
-| SQL analysis | DuckDB |
-| Visualisation | Matplotlib, Seaborn |
-| Machine learning | Scikit-learn |
-| Model persistence | Joblib |
-| Notebooks | Jupyter |
-| Business intelligence | Microsoft Power BI |
-| Version control | Git, GitHub |
-
----
-
-## Project Workflow
-
-1. Data cleaning and quality checks
-2. Feature engineering and exploratory analysis
-3. SQL-based portfolio and segment analysis
-4. Logistic regression development
-5. Temporal validation and out-of-time testing
-6. Probability calibration and stability checks
-7. Review capacity evaluation
-8. Power BI data exports
-
----
-
-## Key Business Insights
+### Key Segment Default Rates (Resolved Loans)
 
 | Dimension | Lowest default rate | Highest default rate |
 |---|---|---|
@@ -88,174 +66,149 @@ Unresolved loans (for example, current loans) are excluded. Raw and processed da
 | DTI | 0–10: 14.92% | Above 40: 30.59% |
 | Interest rate | Below 10%: 8.17% | 20%+: 40.64% |
 | Loan term | 36 months: 16.02% | 60 months: 32.45% |
-| Income bracket | High: 16.20% | Low: 23.29% |
-| Employment | 10+ years: 18.80% | Unknown: 26.93% |
-| Loan purpose | Wedding: 12.43% | Small business: 29.86% |
+| Income bracket | High Income: 16.20% | Low Income: 23.29% |
+| Employment | 10+ Years: 18.80% | Unknown: 26.93% |
+| Loan purpose | wedding: 12.43% | small_business: 29.86% |
 
-These are descriptive historical associations, not causal conclusions.
+### Manual Review Rule Baseline
 
----
+A loan is flagged if it meets **any** of four conditions: grade E/F/G, DTI above 30 (`High (30-40)` or `Very High (Above 40)`), FICO score below 670, or unknown employment length. Across all 1,348,099 resolved loans, 473,709 loans (35.14%) are flagged, capturing 49.71% of defaults (28.27% default rate vs 15.49% unflagged; lift 1.415x).
 
-## Manual Review Rule
+### Modelling Features
 
-A loan is flagged if it meets **any** of these four conditions:
-
-- Grade E, F or G
-- DTI above 30
-- FICO score below 670
-- Employment length unknown
-
-Across all 1,348,099 resolved loans:
-
-| Metric | Result |
-|---|---:|
-| Loans flagged | 473,709 (35.14%) |
-| Default rate, flagged | 28.27% |
-| Default rate, not flagged | 15.49% |
-| Defaults captured | 49.71% |
-| Lift | 1.415x |
+- **Model A (Borrower Only):** `fico_score`, `dti_capped`, `log_annual_inc`, `emp_length`, `purpose`, `term`.
+- **Model B (Extended):** Model A features plus `grade` and `int_rate`.
+- Extreme DTI and income values are capped using training-period (2009–2015) 1st and 99th percentiles, and income is log-transformed (`log1p`).
 
 ---
 
-## Machine Learning Methodology
+## Dashboard
 
-| Model | Features |
-|---|---|
-| A: Borrower only | FICO, DTI, annual income, employment length, purpose, term |
-| B: Extended | Model A features plus loan grade and interest rate |
+Two-page Power BI layout backed by `data/processed/risk_fact_powerbi.csv`, `data/processed/segment_ranking.csv`, and `data/processed/review_queue_2017.csv`:
 
-Extreme DTI and income values are capped using training-period percentiles, and income is log-transformed.
+1. **Risk Overview:** portfolio KPIs, default trends, segment ranking, and geography.
+2. **Review Queue & Model:** model performance, default capture, calibration summary, and prioritised 2017 review queue.
 
-### Temporal Split
+*(Dashboard screenshots will be added here.)*
 
-| Dataset | Period | Loans |
-|---|---|---:|
-| Training | 2009–2015 | 826,359 |
-| Validation | 2016 | 293,105 |
-| Out-of-time test | 2017 | 169,321 |
+---
 
-### Test Performance (2017)
+## Model Results
 
-| Model | ROC-AUC | Gini | KS | PR-AUC | Brier |
-|---|---:|---:|---:|---:|---:|
-| A | 0.6584 | 0.3169 | 0.2281 | 0.3556 | 0.1711 |
-| B | 0.6893 | 0.3786 | 0.2752 | 0.3828 | 0.1665 |
+### Model A vs Model B (Validation 2016 and Test 2017)
 
-### Probability Calibration (Model B)
+| Metric | Model A (Validation) | Model B (Validation) | Model A (2017 Test) | Model B (2017 Test) |
+|---|---:|---:|---:|---:|
+| ROC-AUC | 0.6680 | 0.7000 | 0.6584 | 0.6893 |
+| Gini | 0.3360 | 0.3999 | 0.3169 | 0.3786 |
+| KS | 0.2368 | 0.2876 | 0.2281 | 0.2752 |
+| PR-AUC | 0.3772 | 0.4063 | 0.3556 | 0.3828 |
+| Brier Score | 0.1700 | 0.1657 | 0.1711 | 0.1665 |
 
-Platt scaling was fitted on the 2016 validation set and evaluated on the 2017 test set.
+### Rule vs Model Comparison at 35% Review Capacity (2017 Test)
 
-| Measure | Raw | Calibrated |
-|---|---:|---:|
-| Average predicted PD | 18.36% | 23.85% |
-| Brier score | 0.1665 | 0.1642 |
-
-The actual 2017 default rate was 23.13%. Loans are ranked for review using the raw model score.
-
-### Review Capacity Comparison (2017, 35% review)
-
-59,263 of 169,321 test loans are selected for review.
+59,263 of 169,321 resolved 2017 loans are selected for review. Total test defaults: 39,169 (23.13%).
 
 | Strategy | Defaults captured | Capture | Precision | Lift |
 |---|---:|---:|---:|---:|
-| Manual rule (ranked by number of flags) | 18,891 | 48.23% | 31.88% | 1.378x |
-| Model A | 20,104 | 51.33% | 33.92% | 1.466x |
-| Model B | 21,479 | 54.84% | 36.24% | 1.567x |
+| Manual Rule (indicator ranking) | 18,891 | 48.23% | 31.88% | 1.378x |
+| Model A (Borrower Only) | 20,104 | 51.33% | 33.92% | 1.466x |
+| Model B (Borrower + Grade + Interest) | 21,479 | 54.84% | 36.24% | 1.567x |
 
----
+### Calibration (Platt Scaling — Model B)
 
-## Population Stability
+Platt scaling (`LogisticRegression(C=1e6)` on the clipped logit of raw scores) was fitted on the 2016 validation set and evaluated on the 2017 test set. Loan rankings continue to use `Raw_PD`.
 
-Model B score PSI:
+| Measure | Raw | Platt-Calibrated |
+|---|---:|---:|
+| Average predicted PD | 18.36% | 23.85% |
+| Maximum predicted PD | 0.7483 | 0.7969 |
+| Brier score | 0.1665 | 0.1642 |
+
+Actual 2017 test default rate: **23.13%**.
+
+### Population Stability (Model B Score PSI)
 
 | Comparison | PSI |
 |---|---:|
-| Train vs validation | 0.0062 |
-| Train vs test | 0.0066 |
+| Train (2009–2015) vs Validation (2016) | 0.0062 |
+| Train (2009–2015) vs Test (2017) | 0.0066 |
 
-Both values indicate low shift in the score distribution. Low PSI does not guarantee predictive performance.
+Both values indicate low score-distribution shift. Low PSI does not guarantee predictive performance.
 
 ---
 
 ## Recommendations
 
-1. Rank applications for manual review by model score instead of counting rule flags.
-2. Give extra attention to 60-month, low-grade and small-business loans.
-3. Treat missing employment length as a data gap to verify during review.
-4. Monitor score stability and calibration as new loan outcomes arrive.
-
----
-
-## Power BI Dashboard
-
-Data exports prepared for the dashboard:
-
-- `risk_fact.csv`: loan-level dataset with borrower, risk category and default fields.
-- `segment_ranking.csv`: default rates by grade, purpose, term, interest rate, FICO and DTI.
-
-Planned two-page layout:
-
-1. **Risk Overview:** portfolio KPIs, trends, segmentation and geography.
-2. **Review Queue & Model:** model performance, default capture and prioritised loans.
-
----
-
-## Repository Structure
-
-```text
-├── dashboard/
-├── data/                  # Local only, not committed
-├── models/
-│   └── loan_default_model_B.joblib
-├── notebooks/
-│   ├── 01_dataset_understanding.ipynb
-│   ├── 02_sql_business_analysis.ipynb
-│   └── 03_logistic_regression_model.ipynb
-├── reports/
-│   ├── decile_table_2017.csv
-│   └── review_comparison_2017.csv
-├── .gitignore
-└── README.md
-```
-
----
-
-## How to Run
-
-1. Download the dataset from Kaggle and place the accepted loans file in `data/raw/`.
-2. Install the libraries: `pip install pandas numpy duckdb scikit-learn matplotlib seaborn joblib jupyter`
-3. Run the notebooks in order: `01`, `02`, `03`.
+1. **Replace the 4-flag manual rule with Model B PD-ranked review.** At the same 35% review capacity on 2017 loans, Model B captures **54.84%** of defaults versus **48.23%** for the manual rule (**+6.61 percentage points**, or **2,588 additional defaults**). Compared with Model A (51.33%), Model B captures **+3.51 percentage points** (**1,375 additional defaults**).
+2. **Prioritise high-risk segments for deeper checks**, particularly 60-month loans (32.45%), low grades (E–G: 38.43%–49.67%), and small-business loans (29.86%).
+3. **Treat unknown employment length as a verification gap** rather than benign missing data (26.93% default rate).
+4. **Recalibrate and monitor regularly** as new resolved outcomes arrive, since raw probabilities shift under changing portfolio default rates.
 
 ---
 
 ## Limitations
 
-- Only resolved loans are used, which can bias results, especially for recent years.
-- Historical LendingClub data may not reflect current lending conditions.
-- Model performance is moderate and not sufficient for production credit decisions.
-- Grade and interest rate come from the lender's own underwriting.
-- In the 35% comparison, the rule has many tied loans, broken by row order.
-- Expected defaulted principal is an exposure proxy, not realised financial loss.
-- State is not a model feature, but other features may still act as proxies for sensitive attributes. A fairness assessment would be required.
+1. **Historical Outcome and Censoring:** The analysis uses resolved loans only. Current and other unresolved loans are excluded from model training and evaluation. This can introduce outcome-selection bias, particularly for recent loan vintages. The 2017 test results represent resolved loans from that year, not the complete 2017 loan portfolio.
+2. **Historical Data:** The model is trained on LendingClub data from 2009–2015, validated on 2016, and tested on 2017. Its performance may not generalize to current lending markets or future economic conditions.
+3. **Model Performance:** Model B achieved a 2017 out-of-time test ROC-AUC of 0.6893 and captured 54.84% of defaults at a 35% review capacity. This is a moderate ranking result, not evidence of production-ready credit scoring.
+4. **Probability Calibration:** Raw probabilities underestimate the 2017 default rate (18.36% predicted vs 23.13% actual). Platt scaling fitted on the 2016 validation set brings the calibrated average predicted PD to 23.85% (vs 23.13% actual), caps the maximum calibrated PD at 0.7969, and improves the Brier score from 0.1665 to 0.1642. Rankings continue to use `Raw_PD`, and calibrated values still need further validation before use as individual risk estimates.
+5. **Lender-Assigned Features:** Model B includes loan grade and interest rate, which come from the lender's underwriting process and may encode previous decisions. Model A provides a borrower-features-only comparison.
+6. **Fairness and Geographic Considerations:** Geographic variables were excluded from the models. Other borrower characteristics may still act as proxies for sensitive attributes, so a separate fairness assessment would be required.
+7. **Intended Use:** This is an educational project. Predictions should not be the sole basis for approving, rejecting, pricing, or limiting credit.
 
 ---
 
-## Future Scope
+## How to Run
 
-- Complete the Power BI dashboard.
-- Add SHAP-based explanations.
-- Benchmark tree-based models.
-- Perform fairness and subgroup performance checks.
-- Add automated drift monitoring.
+1. Download the LendingClub accepted loans dataset from Kaggle and place `accepted_2007_to_2018Q4.csv.gz` in `data/raw/`.
+2. Create a virtual environment and install dependencies:
+   ```bash
+   python -m venv .venv
+   pip install -r requirements.txt jupyter
+   ```
+3. Run the notebooks in order:
+   - `notebooks/01_dataset_understanding.ipynb`
+   - `notebooks/02_sql_business_analysis.ipynb`
+   - `notebooks/03_logistic_regression_model.ipynb`
+
+---
+
+## Repo Structure
+
+```text
+├── dashboard/
+│   ├── NOVA_BANK_Loan_Default_Risk_Analytics.pbix
+│   ├── PORTFOLIO_OVERVIEW.png
+│   ├── BORROWER _RISK_ANALYSIS.png
+│   └── CREDIT_RISK_&_REVIEW.png
+├── data/                                    # Local only (gitignored)
+├── models/                                  # Local model artifact (gitignored)
+├── notebooks/
+│   ├── 01_dataset_understanding.ipynb
+│   ├── 02_sql_business_analysis.ipynb
+│   └── 03_logistic_regression_model.ipynb
+├── reports/
+│   ├── business_risk_insights.md
+│   ├── calibration_summary.csv
+│   ├── data_quality_summary.md
+│   ├── decile_table_2017.csv
+│   ├── decile_table_test_model_B.csv
+│   ├── model_comparison.csv
+│   ├── model_evaluation_summary.md
+│   ├── review_capacity_comparison.csv
+│   ├── review_comparison_2017.csv
+│   └── review_queue_top5000_sample.csv
+├── .gitignore
+├── LICENSE
+├── README.md
+└── requirements.txt
+```
 
 ---
 
 ## Author
 
-**Khushi Chauhan**
-Data Analytics | SQL | Python | Machine Learning | Power BI
-GitHub: [ikhushichauhan](https://github.com/ikhushichauhan)
-
----
+**Khushi Chauhan** — [GitHub: ikhushichauhan](https://github.com/ikhushichauhan)
 
 *Developed for educational and analytical purposes using historical loan data.*
